@@ -21,7 +21,7 @@ export function loadPdfMake() {
 }
 
 export const C = {
-  encre: '#1B2436', gris: '#5C6678', clair: '#8A93A3', ligne: '#C9D2DC', fond: '#F2F4F6', tampon: '#5B3A9B',
+  encre: '#1B2436', gris: '#5C6678', clair: '#8A93A3', ligne: '#C9D2DC', fond: '#F2F4F6', tampon: '#2A7350',
 };
 
 export function baseDoc(title, content, { info = {} } = {}) {

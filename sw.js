@@ -1,6 +1,6 @@
 // Service worker : l'application fonctionne hors ligne une fois ouverte.
 // Changez VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'v1.1.0';
+const VERSION = 'v1.2.0';
 const CACHE = `carnet-location-${VERSION}`;
 const FICHIERS = [
   "./",

@@ -8,7 +8,7 @@ import { getConfig, setConfig, testConnection, syncNow, isConfigured } from '../
 import { allRecs, putRec, blobToDataURL } from '../files.js';
 import { chargerExemple, retirerExemple, aExemple } from '../demo.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 
 export function Plus() {
   const data = useData();
