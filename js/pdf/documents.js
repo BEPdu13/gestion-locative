@@ -1,7 +1,7 @@
 // Quittances, avis d'échéance et courriers.
 
 import { baseDoc, courrier, tableLayout, boxLayout, blocBailleur, blocLocataires, adresseBien, adresseLigne, signatureBloc, faitA, C } from './common.js';
-import { bienDe, locatairesDe, nomsLocataires, irlLabel } from '../calc.js';
+import { bienDe, locatairesDe, nomsLocataires, irlLabel, bailleurDe } from '../calc.js';
 import { categorie } from '../referentiel.js';
 import { eur, euroEnLettres, fmtDate, periodLabel, today, num, sum, nomComplet } from '../util.js';
 
@@ -9,7 +9,7 @@ const ligne = (label, valeur, opts = {}) => [{ text: label, ...opts }, { text: v
 
 // Quittance / reçu --------------------------------------------------------------
 function quittanceContent(data, bail, e) {
-  const b = data.bailleur, bien = bienDe(data, bail), locs = locatairesDe(data, bail);
+  const b = bailleurDe(data, bail), bien = bienDe(data, bail), locs = locatairesDe(data, bail);
   const complet = e.statut === 'paye';
   const date = e.datePaiement || today();
   const montant = complet ? e.total : e.paye;
@@ -50,7 +50,7 @@ function quittanceContent(data, bail, e) {
 
 export function docQuittance(data, bail, e) {
   const t = e.statut === 'paye' ? 'Quittance' : 'Reçu';
-  return baseDoc(`${t} ${periodLabel(e.periode)}`, quittanceContent(data, bail, e), { info: { author: data.bailleur.nom } });
+  return baseDoc(`${t} ${periodLabel(e.periode)}`, quittanceContent(data, bail, e), { info: { author: bailleurDe(data, bail).nom } });
 }
 export function docQuittances(data, bail, liste) {
   const content = [];
@@ -59,12 +59,12 @@ export function docQuittances(data, bail, liste) {
     if (i > 0) c[0] = { ...c[0], pageBreak: 'before' };
     content.push(...c);
   });
-  return baseDoc(`Quittances ${nomsLocataires(data, bail)}`, content, { info: { author: data.bailleur.nom } });
+  return baseDoc(`Quittances ${nomsLocataires(data, bail)}`, content, { info: { author: bailleurDe(data, bail).nom } });
 }
 
 // Avis d'échéance ---------------------------------------------------------------
 export function docAvis(data, bail, e) {
-  const b = data.bailleur, bien = bienDe(data, bail), locs = locatairesDe(data, bail);
+  const b = bailleurDe(data, bail), bien = bienDe(data, bail), locs = locatairesDe(data, bail);
   return baseDoc(`Avis d'échéance ${periodLabel(e.periode)}`, [
     { text: "Avis d'échéance", style: 'titre' },
     { text: periodLabel(e.periode, { cap: true }), style: 'sousTitre' },
@@ -82,7 +82,7 @@ export function docAvis(data, bail, e) {
 
 // Relance amiable ---------------------------------------------------------------
 export function docRelance(data, bail, retards) {
-  const b = data.bailleur, bien = bienDe(data, bail);
+  const b = bailleurDe(data, bail), bien = bienDe(data, bail);
   const total = sum(retards, (e) => e.reste);
   const body = [
     ...retards.map((e) => ligne(`${periodLabel(e.periode, { cap: true })} (échéance du ${fmtDate(e.due)})`, eur(e.reste))),
@@ -106,7 +106,7 @@ export function docRelance(data, bail, retards) {
 
 // Révision du loyer --------------------------------------------------------------
 export function docRevision(data, bail, rev) {
-  const b = data.bailleur, bien = bienDe(data, bail);
+  const b = bailleurDe(data, bail), bien = bienDe(data, bail);
   const anciensTotal = rev.ancienLoyer + rev.anciennesCharges;
   const nouveauTotal = rev.loyer + rev.charges;
   return baseDoc('Révision du loyer', courrier({
@@ -133,7 +133,7 @@ export function docRevision(data, bail, rev) {
 
 // Régularisation des charges ---------------------------------------------------
 export function docRegul(data, bail, r, { du, au }) {
-  const b = data.bailleur, bien = bienDe(data, bail);
+  const b = bailleurDe(data, bail), bien = bienDe(data, bail);
   const rows = [[{ text: 'Date', style: 'th' }, { text: 'Nature', style: 'th' }, { text: 'Montant', style: 'th', alignment: 'right' }]];
   for (const d of r.retenues) rows.push([fmtDate(d.date), `${categorie(d.categorie).label}${d.libelle ? ` · ${d.libelle}` : ''}`, { text: eur(d.montant), alignment: 'right' }]);
   rows.push([{ text: '' }, { text: 'Total des charges récupérables', bold: true }, { text: eur(r.brut), alignment: 'right', bold: true }]);
@@ -170,7 +170,7 @@ export function docRegul(data, bail, r, { du, au }) {
 
 // Restitution du dépôt de garantie ----------------------------------------------
 export function docRestitution(data, bail) {
-  const b = data.bailleur, bien = bienDe(data, bail);
+  const b = bailleurDe(data, bail), bien = bienDe(data, bail);
   const r = bail.depotRestitution || {};
   const retenues = r.retenues || [];
   const totalRet = sum(retenues, (x) => x.montant);
@@ -199,7 +199,7 @@ export function docRestitution(data, bail) {
 
 // Demande d'attestation d'assurance ------------------------------------------------
 export function docDemandeAssurance(data, bail, loc) {
-  const b = data.bailleur, bien = bienDe(data, bail);
+  const b = bailleurDe(data, bail), bien = bienDe(data, bail);
   return baseDoc("Demande d'attestation d'assurance", courrier({
     bailleur: b,
     destinataire: nomComplet(loc),

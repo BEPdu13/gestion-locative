@@ -1,6 +1,6 @@
 // Service worker : l'application fonctionne hors ligne une fois ouverte.
 // Changez VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'v1.2.0';
+const VERSION = 'v1.3.0';
 const CACHE = `carnet-location-${VERSION}`;
 const FICHIERS = [
   "./",
@@ -19,6 +19,7 @@ const FICHIERS = [
   "js/lib/fflate.js",
   "js/lib/preact-htm.js",
   "js/mail.js",
+  "js/pdf/bail-modele.js",
   "js/pdf/bail.js",
   "js/pdf/common.js",
   "js/pdf/documents.js",

@@ -5,7 +5,7 @@ import { upsert, setObject, getData } from '../store.js';
 import { modele, remplir, MODELES_DEFAUT, VARIABLES, gmailConfigure, chargerGoogle, demanderAccesGmail, creerBrouillonGmail, construireMime, lienBrouillon, ouvrirMessagerie, peutPartager, profilGmail } from '../mail.js';
 import { buildPdf } from '../pdf/common.js';
 import { docQuittance } from '../pdf/documents.js';
-import { locatairesDe, nomsLocataires, bienDe } from '../calc.js';
+import { locatairesDe, nomsLocataires, bienDe, bailleurDe } from '../calc.js';
 import { adresseLigne } from '../pdf/common.js';
 import { eur, fmtDate, periodLabel, today, slug } from '../util.js';
 
@@ -114,7 +114,7 @@ export function envoyerQuittance(data, bail, e) {
     vars: {
       prenom: locs.map((l) => l.prenom).filter(Boolean).join(' et ') || 'Madame, Monsieur',
       nom: nomsLocataires(data, bail), periode: periodLabel(e.periode), montant: eur(e.total), montant_recu: eur(e.paye), reste: eur(Math.max(0, e.reste)),
-      date_paiement: fmtDate(e.datePaiement), adresse: adresseLigne(bienDe(data, bail)), bailleur: data.bailleur?.nom || '',
+      date_paiement: fmtDate(e.datePaiement), adresse: adresseLigne(bienDe(data, bail)), bailleur: bailleurDe(data, bail).nom || '',
     },
     preparer: async () => [{ blob: await buildPdf(docQuittance(getData(), bail, e)), nom, type: 'application/pdf' }],
     onPrepare: (via, dest) => upsert('documents', { id: `envoi-${bail.id}-${e.periode}-${complet ? 'q' : 'r'}`, type: complet ? 'envoi-quittance' : 'envoi-recu', bailId: bail.id, periode: e.periode, date: today(), via, destinataires: dest }),

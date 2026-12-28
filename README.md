@@ -7,7 +7,8 @@ Application web de suivi de gestion locative pour un ou plusieurs logements meub
 - **Loyers** : échéancier mensuel automatique (avec prorata à l'entrée et à la sortie), encaissement en deux touches, paiements partiels, impayés signalés.
 - **Quittances** : PDF signé de votre main. Le bouton **Envoyer** prépare le mail type (destinataire, objet, message, PDF joint) : vous le relisez et validez l'envoi vous-même. Reçu pour un paiement partiel, quittances de l'année en un seul PDF, avis d'échéance.
 - **Dépenses** : taxe foncière, copropriété, assurance, prêt, travaux…, avec photo du justificatif et charges récupérables.
-- **Bail meublé** : PDF établi selon le contrat type en vigueur depuis le 1er octobre 2026 (décret n° 2026-596). Les baux étudiant (9 mois) et mobilité sont aussi possibles. Signature électronique avec Yousign, ou sur papier.
+- **Bail meublé** : PDF établi selon le contrat type en vigueur depuis le 1er octobre 2026 (décret n° 2026-596). Les baux étudiant (9 mois) et mobilité sont aussi possibles. Signature électronique avec Yousign, ou sur papier. Un logement peut aussi avoir **son propre modèle de bail** (votre texte repris tel quel) : seuls le locataire, la date d'entrée, le loyer, les charges et le dépôt changent d'un bail à l'autre.
+- **Plusieurs propriétaires** : chaque logement peut avoir son propre bailleur (nom, adresse, signature), repris sur son bail, ses quittances et ses courriers.
 - **États des lieux** : entrée et sortie pièce par pièce, avec photos, relevés de compteurs, clés et inventaire du mobilier obligatoire pré-rempli. Les deux parties signent sur l'écran du téléphone. La sortie est comparée automatiquement à l'entrée.
 - **Révision IRL** : calcul, lettre au locataire, blocage pour les logements classés F ou G.
 - **Régularisation des charges** (si provisions) avec décompte PDF.
@@ -86,6 +87,16 @@ Les CSV s'ouvrent dans Excel (séparateur point-virgule, décimales avec virgule
 
 Pour un export complet, photographiez les justificatifs au fil de l'eau et enregistrez la date de règlement des régularisations de charges (fiche du bail › Régularisation des charges).
 
+## Logement avec son propre modèle de bail
+
+Un modèle de bail contient des noms et des adresses : il n'est jamais placé dans le code public. Il arrive sous forme d'un fichier d'import :
+
+1. **Plus › Sauvegarde › Importer** et choisissez le fichier. Le logement est ajouté à vos données sans rien effacer.
+2. Le logement apparaît dans **Dossier**, avec son bailleur et son modèle de bail. Les loyer, charges et dépôt proposés se modifient dans sa fiche, rubrique **Modèle de bail**.
+3. **Dossier › Baux › Nouveau** : choisissez ce logement. Le formulaire se réduit au locataire, à la date d'entrée, au loyer, aux charges, au dépôt et au loyer du précédent locataire. La première échéance (au prorata) est calculée automatiquement.
+
+**Revenir au contrat type** (fiche du logement) retire le modèle importé ; le bail est alors généré selon le contrat type réglementaire. Les autres logements ne sont pas concernés.
+
 ## Signature électronique du bail
 
 Avec un bail tous les deux ans environ, une intégration par API ne se justifie pas. L'offre API de Yousign est facturée à partir d'une centaine d'euros par mois. Elle exigerait aussi un serveur pour cacher la clé secrète, ce qu'une page publique ne permet pas. Le parcours retenu :
@@ -119,7 +130,8 @@ Remplacez les fichiers modifiés dans le dépôt `gestion-locative`, et augmente
 
 - Le bail suit la structure du contrat type réglementaire. Relisez-le avant la première utilisation et adaptez les conditions particulières à votre situation.
 - Les repères fiscaux du bilan (micro-BIC : abattement de 50 %, plafond de 83 600 € pour les revenus 2026 à 2028) sont des aides à la gestion. Ils ne calculent ni amortissements ni déficits reportables.
-- Les quittances et courriers reprennent vos coordonnées et votre signature saisies dans **Plus › Vos coordonnées**.
+- Les quittances et courriers reprennent vos coordonnées et votre signature saisies dans **Plus › Vos coordonnées**, ou celles du bailleur indiqué dans la fiche du logement.
+- Un modèle de bail importé est repris tel quel : sa conformité aux textes en vigueur reste à vérifier par le bailleur.
 
 ## Structure
 
@@ -136,7 +148,7 @@ js/export.js            dossier ZIP pour le comptable
 js/files.js             photos et justificatifs (IndexedDB)
 js/calc.js              échéancier, IRL, régularisation, alertes, bilan
 js/referentiel.js       IRL, catégories, modèles d'état des lieux, mobilier obligatoire
-js/pdf/                 quittances, bail, état des lieux, courriers
+js/pdf/                 quittances, bail (contrat type ou modèle propre au logement), état des lieux, courriers
 js/views/               écrans
 vendor/, js/lib/         Preact + htm (MIT), pdfmake (MIT), fflate (MIT), polices Schibsted Grotesk et Barlow Condensed (OFL)
 ```

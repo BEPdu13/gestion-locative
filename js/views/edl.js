@@ -1,6 +1,6 @@
 import { html, useState, useEffect, useData, Page, Section, Row, Btn, Empty, Text, Area, DateField, Photos, SignaturePad, makePdf, toast, go, icon } from '../ui.js';
 import { upsert, removeRec, uid, getData } from '../store.js';
-import { nomsLocataires, bienDe, locatairesDe } from '../calc.js';
+import { nomsLocataires, bienDe, locatairesDe, bailleurDe } from '../calc.js';
 import { ETATS, etatLabel, etatRang, MODELES_PIECES, PIECES_PAR_DEFAUT, MOBILIER_OBLIGATOIRE, COMPTEURS_DEFAUT, CLES_DEFAUT } from '../referentiel.js';
 import { today, fmtDate, nomComplet, slug, cls } from '../util.js';
 import { docEDL } from '../pdf/edl.js';
@@ -191,7 +191,7 @@ export function EdlEditor({ id }) {
     <${Section} title="Signatures">
       ${!locked && html`<p class="hint">Faites signer chaque partie directement sur l’écran, puis clôturez : le document est alors figé.</p>`}
       <div class="sig-grid">
-        <${SignaturePad} label="Le bailleur" name=${data.bailleur?.nom} value=${edl.signatures?.bailleur} onValue=${(v) => update({ signatures: { ...edl.signatures, bailleur: v } })} />
+        <${SignaturePad} label="Le bailleur" name=${bailleurDe(data, bail).nom} value=${edl.signatures?.bailleur} onValue=${(v) => update({ signatures: { ...edl.signatures, bailleur: v } })} />
         ${locs.map((l) => html`<${SignaturePad} key=${l.id} label="Le locataire" name=${nomComplet(l)} value=${edl.signatures?.[`loc_${l.id}`]} onValue=${(v) => update({ signatures: { ...edl.signatures, [`loc_${l.id}`]: v } })} />`)}
       </div>
       <div class="form-actions">

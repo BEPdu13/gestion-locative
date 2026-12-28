@@ -3,7 +3,8 @@
 // n° 2026-596 du 6 juillet 2026 (baux conclus ou renouvelés depuis le 1er octobre 2026).
 
 import { baseDoc, C } from './common.js';
-import { bienDe, locatairesDe, irlLabel, finInitiale } from '../calc.js';
+import { bienDe, locatairesDe, irlLabel, finInitiale, bailleurDe } from '../calc.js';
+import { docBailModele } from './bail-modele.js';
 import { eur, euroEnLettres, fmtDate, nomComplet, round2 } from '../util.js';
 import { TYPES_BAIL } from '../referentiel.js';
 
@@ -18,7 +19,8 @@ const h2 = (text) => ({ text, style: 'h2', headlineLevel: 1 });
 const h3 = (text) => ({ text, style: 'h3', headlineLevel: 1 });
 
 export function docBail(data, bail) {
-  const b = data.bailleur, bien = bienDe(data, bail) || {}, locs = locatairesDe(data, bail);
+  if (bienDe(data, bail)?.modeleBail?.blocs?.length) return docBailModele(data, bail);
+  const b = bailleurDe(data, bail), bien = bienDe(data, bail) || {}, locs = locatairesDe(data, bail);
   const type = bail.type || 'meuble';
   const mobilite = type === 'mobilite';
   const etudiant = type === 'etudiant';

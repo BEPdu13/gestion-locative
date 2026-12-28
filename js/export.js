@@ -3,7 +3,7 @@
 // les justificatifs renommés, le bilan et les quittances de l'année.
 
 import { zipSync, strToU8 } from './lib/fflate.js';
-import { bilan, echeancier, nomsLocataires, bienDe } from './calc.js';
+import { bilan, echeancier, nomsLocataires, bienDe, bailleurDe } from './calc.js';
 import { CATEGORIES, categorie, COMPTES_RECETTES } from './referentiel.js';
 import { fmtDate, periodLabel, round2, sum, slug } from './util.js';
 import { getBlob, extOf } from './files.js';
@@ -150,7 +150,7 @@ export async function construireExport(data, annee, { bienId = null, justificati
 
   fichiers['LISEZMOI.txt'] = strToU8([
     `Éléments comptables ${y} · location meublée · ${nomB}`,
-    `Bailleur : ${data.bailleur?.nom || ''}`,
+    `Bailleur : ${(bienId ? bailleurDe(data, data.biens.find((b) => b.id === bienId)) : data.bailleur)?.nom || ''}`,
     `Export du ${fmtDate(new Date().toISOString().slice(0, 10))}`,
     '',
     `journal-${y}.csv : une ligne par opération (recettes encaissées et dépenses payées sur l’année civile).`,

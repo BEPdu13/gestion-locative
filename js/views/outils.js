@@ -8,7 +8,7 @@ import { getConfig, setConfig, testConnection, syncNow, isConfigured } from '../
 import { allRecs, putRec, blobToDataURL } from '../files.js';
 import { chargerExemple, retirerExemple, aExemple } from '../demo.js';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 
 export function Plus() {
   const data = useData();
@@ -245,6 +245,13 @@ export function Sauvegarde() {
     if (!file) return;
     try {
       const j = JSON.parse(await file.text());
+      if (j.type === 'ajout-logement' && j.data?.biens?.length) {
+        replaceAll(mergeData(getData(), j.data));
+        const b = j.data.biens[0];
+        toast(`Logement « ${b.nom} » ajouté${b.modeleBail ? ' avec son modèle de bail' : ''}`);
+        go(`/bien/${b.id}`);
+        return;
+      }
       const d = j.data || j;
       if (!d.baux && !d.biens) throw new Error('Fichier non reconnu');
       const remplacer = confirm('Remplacer toutes les données de cet appareil par celles du fichier ?\n\nOK : remplacer\nAnnuler : fusionner avec les données actuelles');
@@ -271,7 +278,7 @@ export function Sauvegarde() {
       <div class="row-btns"><${Btn} icon="download" onClick=${() => exporter(false)} disabled=${busy}>Données seules<//><${Btn} icon="download" onClick=${() => exporter(true)} disabled=${busy}>${busy ? 'Préparation…' : 'Complet avec photos'}<//></div>
     <//>
     <${Section} title="Importer">
-      <p>Restaurer une sauvegarde ou fusionner les données d’un autre appareil.</p>
+      <p>Restaurer une sauvegarde, fusionner les données d’un autre appareil, ou ajouter un logement fourni avec son modèle de bail.</p>
       <${Btn} icon="clip" onClick=${() => input.current.click()}>Choisir un fichier<//>
       <input ref=${input} type="file" accept="application/json,.json" hidden onChange=${importer} />
     <//>

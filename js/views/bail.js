@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useData, Page, Section, Row, Btn, Empty, Select, Money, DateField, Text, Area, Check, Seg, Attach, Sheet, useForm, toast, go, makePdf, icon, useFileURL } from '../ui.js';
+import { html, useState, useEffect, useRef, useData, Page, Section, Row, Btn, Empty, Select, Money, DateField, Text, Area, Check, Seg, Attach, Sheet, useForm, toast, go, makePdf, icon, useFileURL } from '../ui.js';
 import { upsert, removeMany, uid, getData } from '../store.js';
 import {
   nomsLocataires, bienDe, locatairesDe, loyerA, echeancier, prochaineEcheance, finInitiale, revisionAttendue, calculRevision,
@@ -47,7 +47,7 @@ export function BailDetail({ id }) {
 
     <${Section} title="Contrat et signature">
       <div class="registre">
-        <${Row} onClick=${pdfBail} title="Bail au format PDF" sub="Généré selon le contrat type en vigueur depuis le 1er octobre 2026" />
+        <${Row} onClick=${pdfBail} title="Bail au format PDF" sub=${bien?.modeleBail?.blocs?.length ? 'Selon le modèle de bail propre à ce logement' : 'Généré selon le contrat type en vigueur depuis le 1er octobre 2026'} />
         ${bail.signature?.date
           ? html`<${SignedRow} bail=${bail} onEdit=${() => setSignSheet(true)} />`
           : html`<${Row} onClick=${() => setSignSheet(true)} title="Faire signer le bail" sub="Signature électronique avec Yousign, ou sur papier" tone="action" />`}
@@ -184,9 +184,25 @@ export function BailForm({ id }) {
     if (nl && !f.locataireIds.includes(nl)) set('locataireIds', [...f.locataireIds, nl]);
     if (!existant) sessionStorage.removeItem('gl:bail-brouillon');
   }, []);
+  const bienSel = data.biens.find((b) => b.id === f.bienId);
+  const perso = !!bienSel?.modeleBail?.blocs?.length;
+  const reg = bienSel?.modeleReglages || {};
+  const bienPrecedent = useRef(null);
+  useEffect(() => {
+    const premier = bienPrecedent.current === null;
+    bienPrecedent.current = f.bienId || '';
+    if (existant || !perso) return;
+    // Au premier affichage, on ne remplace pas une saisie en cours ; si l'on change de logement, on reprend ses valeurs
+    const fr = (v) => (v || v === 0 ? String(v).replace('.', ',') : '');
+    const val = (cur, d) => (premier && cur ? cur : fr(d) || cur);
+    setF((x) => ({
+      ...x, type: 'meuble', dureeMois: 12, modeCharges: reg.modeCharges || 'provision', jourPaiement: reg.jourPaiement || 5, terme: reg.terme || 'echoir',
+      modePaiement: reg.modePaiement || x.modePaiement, loyer: val(x.loyer, reg.loyer), charges: val(x.charges, reg.charges), depot: val(x.depot, reg.depot),
+    }));
+  }, [f.bienId, perso]);
   if (id !== 'nouveau' && !existant) return html`<${Page} title="Bail" backTo="/dossier"><${Empty} title="Bail introuvable" /><//>`;
 
-  const bien = data.biens.find((b) => b.id === f.bienId);
+  const bien = bienSel;
   const loyer = parseNum(f.loyer), depot = parseNum(f.depot);
   const irls = tableIRL(data);
   const toggleLoc = (lid) => set('locataireIds', f.locataireIds.includes(lid) ? f.locataireIds.filter((x) => x !== lid) : [...f.locataireIds, lid]);
@@ -201,10 +217,21 @@ export function BailForm({ id }) {
     if (!f.debut) return toast('Indiquez la date d’entrée', { tone: 'err' });
     if (loyer <= 0) return toast('Indiquez le loyer hors charges', { tone: 'err' });
     if (f.type !== 'mobilite' && depot > 2 * loyer + 0.01) return toast('Le dépôt de garantie d’un meublé ne peut dépasser deux mois de loyer hors charges', { tone: 'err' });
+    let imposes = {};
+    if (perso) {
+      const tq = reg.irlTrimestre || 3;
+      const ref = tableIRL(data).find((r) => r.id.endsWith(`-T${tq}`) && publicationIRL(r.id) <= f.debut);
+      imposes = {
+        type: 'meuble', dureeMois: 12, modeCharges: reg.modeCharges || 'provision', jourPaiement: reg.jourPaiement || 5, terme: reg.terme || 'echoir',
+        clauseRevision: true, destination: 'habitation',
+        ...(reg.revision === 'janvier' ? { dateRevision: `${f.debut.slice(0, 4)}-01-01` } : {}),
+        ...(ref ? { irlRefId: ref.id, irlRefValeur: ref.valeur } : {}),
+      };
+    }
     const rec = upsert('baux', {
       ...f, loyer: round2(loyer), charges: round2(parseNum(f.charges)), depot: f.type === 'mobilite' ? 0 : round2(depot),
       jourPaiement: Math.min(28, Math.max(1, Number(f.jourPaiement) || 1)), dureeMois: Number(f.dureeMois) || 12,
-      irlRefValeur: parseNum(f.irlRefValeur), revisions: f.revisions || [],
+      irlRefValeur: parseNum(f.irlRefValeur), revisions: f.revisions || [], ...imposes,
     });
     sessionStorage.removeItem('gl:bail-brouillon');
     toast(existant ? 'Bail enregistré' : 'Bail créé');
@@ -227,6 +254,16 @@ export function BailForm({ id }) {
           <${Btn} small icon="add" onClick=${ajouterLocataire}>Nouveau locataire<//>
         </div>
       </fieldset>
+      ${perso ? html`
+      <p class="banner ok"><span>Ce logement a son propre modèle de bail : le texte est repris tel quel. Seuls le locataire, la date d’entrée, le loyer, les charges et le dépôt de garantie changent.</span></p>
+      <fieldset><legend>Conditions du bail</legend>
+        <${DateField} label="Date d’entrée (prise d’effet)" ...${bind('debut')} hint="La première échéance (au prorata si l’entrée n’est pas le 1er du mois) est calculée automatiquement." />
+        <${Money} label="Loyer mensuel hors charges" ...${bind('loyer')} />
+        <${Money} label=${(reg.modeCharges || 'provision') === 'forfait' ? 'Forfait mensuel de charges' : 'Provision mensuelle sur charges'} ...${bind('charges')} />
+        <${Money} label="Dépôt de garantie" ...${bind('depot')} hint=${loyer ? `Maximum deux mois de loyer hors charges : ${eur(2 * loyer)}` : ''} />
+        ${bien?.zoneTendue && html`<${Text} label="Loyer du précédent locataire" ...${bind('dernierLoyer')} placeholder="Ex. 690 € versé le 05/12/2026, dernière révision le 01/01/2026"
+          hint="À indiquer si le précédent locataire est parti il y a moins de 18 mois (zone tendue). Sinon, le bail indique « sans objet »." />`}
+      </fieldset>` : html`
       <fieldset><legend>Durée</legend>
         <${Seg} label="Type de bail" value=${f.type} onValue=${(v) => setF((x) => ({ ...x, type: v, dureeMois: TYPES_BAIL[v].duree }))} options=${Object.entries(TYPES_BAIL).map(([k, v]) => ({ value: k, label: v.label.replace('Bail meublé étudiant', 'Étudiant').replace('Bail meublé', 'Meublé').replace('Bail mobilité', 'Mobilité') }))} />
         <p class="hint">${TYPES_BAIL[f.type].detail}</p>
@@ -267,7 +304,7 @@ export function BailForm({ id }) {
         ${bien?.servitudeRP && html`<${Check} label="Résiliation en cas de non-respect de la résidence principale" checked=${f.clauseRP} onValue=${(v) => set('clauseRP', v)} />`}
         <${Area} label="Travaux réalisés depuis le dernier bail" ...${bind('travaux')} rows=${2} />
         <${Area} label="Conditions particulières" ...${bind('clausesParticulieres')} placeholder="Ex. animaux, entretien de la chaudière, ramonage…" />
-      </fieldset>
+      </fieldset>`}
       <fieldset><legend>Signature</legend>
         <div class="grid2"><${Text} label="Lieu de signature" ...${bind('lieuSignature')} /><${DateField} label="Date prévue" ...${bind('dateSignaturePrevue')} /></div>
         <${Check} label="Signature électronique (Yousign)" checked=${f.signatureElectronique} onValue=${(v) => set('signatureElectronique', v)} />

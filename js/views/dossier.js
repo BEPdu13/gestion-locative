@@ -1,9 +1,10 @@
-import { html, useState, useData, Page, Section, Row, Btn, Empty, Select, Money, DateField, Text, Area, Check, Seg, Attach, useForm, toast, go, makePdf, icon } from '../ui.js';
+import { html, useState, useData, Page, Section, Row, Btn, Empty, Select, Money, DateField, Text, Area, Check, Seg, Attach, SignaturePad, useForm, toast, go, makePdf, icon } from '../ui.js';
 import { upsert, removeRec, uid, getData } from '../store.js';
 import { bauxTries, nomsLocataires, bienDe, loyerA, rendementBrut } from '../calc.js';
 import { DIAGNOSTICS, PERIODES_CONSTRUCTION, CLASSES_DPE, TYPES_BAIL } from '../referentiel.js';
 import { today, eur, fmtDate, parseNum, nomComplet, addMonths, num } from '../util.js';
 import { docDemandeAssurance } from '../pdf/documents.js';
+import { docBail } from '../pdf/bail.js';
 
 export function Dossier() {
   const data = useData();
@@ -22,7 +23,7 @@ export function Dossier() {
       ${!data.biens.length ? html`<p class="muted">Ajoutez votre logement pour commencer.</p>` : html`<div class="registre">
         ${data.biens.map((b) => {
           const r = rendementBrut(data, b);
-          return html`<${Row} key=${b.id} href=${`#/bien/${b.id}`} title=${b.nom} sub=${[b.adresse, b.ville, b.surface && `${b.surface} m²`, b.dpeClasse && `DPE ${b.dpeClasse}`].filter(Boolean).join(' · ')} right=${r ? `${num(r, 1)} %` : ''} rightSub=${r ? 'rendement brut' : ''} />`;
+          return html`<${Row} key=${b.id} href=${`#/bien/${b.id}`} title=${b.nom} sub=${[b.adresse, b.ville, b.surface && `${b.surface} m²`, b.dpeClasse && `DPE ${b.dpeClasse}`, b.bailleurPropre && b.bailleur?.nom && `bailleur : ${b.bailleur.nom}`, b.modeleBail?.blocs?.length && 'bail personnalisé'].filter(Boolean).join(' · ')} right=${r ? `${num(r, 1)} %` : ''} rightSub=${r ? 'rendement brut' : ''} />`;
         })}
       </div>`}
     <//>
@@ -54,7 +55,9 @@ export function BienForm({ id }) {
 
   const save = () => {
     if (!f.nom?.trim()) { toast('Donnez un nom au logement (ex. « T2 Castellane »)', { tone: 'err' }); return; }
-    const rec = upsert('biens', { ...f, surface: f.surface ? parseNum(f.surface) : '', prixAchat: f.prixAchat ? parseNum(f.prixAchat) : '', fraisAchat: f.fraisAchat ? parseNum(f.fraisAchat) : '' });
+    if (f.bailleurPropre && !f.bailleur?.nom?.trim()) { toast('Indiquez le nom du bailleur de ce logement', { tone: 'err' }); return; }
+    const reg = f.modeleReglages ? { ...f.modeleReglages, loyer: parseNum(f.modeleReglages.loyer), charges: parseNum(f.modeleReglages.charges), depot: parseNum(f.modeleReglages.depot) } : undefined;
+    const rec = upsert('biens', { ...f, modeleReglages: reg, surface: f.surface ? parseNum(f.surface) : '', prixAchat: f.prixAchat ? parseNum(f.prixAchat) : '', fraisAchat: f.fraisAchat ? parseNum(f.fraisAchat) : '' });
     toast(existant ? 'Logement enregistré' : 'Logement ajouté');
     if (!existant && !getData().baux.length) go('/bail-modifier/nouveau?bien=' + rec.id);
     else go('/dossier');
@@ -111,6 +114,36 @@ export function BienForm({ id }) {
             <${Btn} small variant="ghost" onClick=${() => set('diagnostics', f.diagnostics.filter((_, k) => k !== i))}>Retirer<//></div>
         </div>`)}
         <${Btn} small icon="add" onClick=${addDiag}>Ajouter un diagnostic<//>
+      </fieldset>
+      <fieldset><legend>Bailleur de ce logement</legend>
+        <${Seg} value=${f.bailleurPropre ? 'autre' : 'moi'} onValue=${(v) => set('bailleurPropre', v === 'autre')} options=${[{ value: 'moi', label: 'Moi' }, { value: 'autre', label: 'Un autre propriétaire' }]} />
+        ${!f.bailleurPropre
+          ? html`<p class="hint">Vos coordonnées (Plus › Vos coordonnées) figurent comme bailleur sur le bail, les quittances et les courriers de ce logement.</p>`
+          : html`<p class="hint">Ce bailleur figure sur le bail, les quittances, les courriers et les mails types de ce logement.</p>
+            <${Text} label="Nom et prénom du bailleur" ...${bind('bailleur.nom')} placeholder="Ex. Mme DUPONT Claire" />
+            <${Area} label="Adresse du bailleur" ...${bind('bailleur.adresse')} rows=${2} />
+            <div class="grid2"><${Text} label="E-mail" type="email" ...${bind('bailleur.email')} /><${Text} label="Téléphone" type="tel" ...${bind('bailleur.tel')} /></div>
+            <${Text} label="IBAN du bailleur (facultatif)" ...${bind('bailleur.iban')} hint="Affiché sur les avis d’échéance et les relances de ce logement." />
+            <${SignaturePad} label="Signature du bailleur (apposée sur les quittances)" value=${f.bailleur?.signature} onValue=${(v) => set('bailleur.signature', v)} />`}
+      </fieldset>
+      <fieldset><legend>Modèle de bail</legend>
+        ${f.modeleBail?.blocs?.length ? html`
+          <p>Ce logement utilise <b>son propre modèle de bail</b>${f.modeleBail.source ? ` (${f.modeleBail.source})` : ''}. Le texte est figé : d’un bail à l’autre, seuls le locataire, la date d’entrée, le loyer, les charges et le dépôt de garantie changent.</p>
+          <div class="grid3">
+            <${Money} label="Loyer" ...${bind('modeleReglages.loyer')} />
+            <${Money} label="Charges" ...${bind('modeleReglages.charges')} />
+            <${Money} label="Dépôt" ...${bind('modeleReglages.depot')} />
+          </div>
+          <p class="hint">Valeurs proposées pour chaque nouveau bail de ce logement, modifiables ensuite bail par bail.</p>
+          <div class="row-btns">
+            <${Btn} small icon="file" onClick=${() => {
+              const d = getData();
+              const essai = { id: 'apercu', bienId: f.id || 'apercu-bien', locataireIds: [], debut: `${addMonths(today(), 1).slice(0, 7)}-01`, loyer: parseNum(f.modeleReglages?.loyer), charges: parseNum(f.modeleReglages?.charges), depot: parseNum(f.modeleReglages?.depot), modeCharges: f.modeleReglages?.modeCharges || 'provision', jourPaiement: 5, terme: 'echoir' };
+              makePdf(() => docBail({ ...d, biens: [...d.biens.filter((b) => b.id !== essai.bienId), { ...f, id: essai.bienId }] }, essai), 'apercu-modele-bail.pdf');
+            }}>Aperçu du bail<//>
+            <${Btn} small variant="ghost" onClick=${() => { if (confirm('Revenir au contrat type généré par l’application ? Le modèle importé sera retiré de ce logement.')) { set('modeleBail', null); set('modeleReglages', null); } }}>Revenir au contrat type<//>
+          </div>`
+        : html`<p class="hint">Le bail est généré selon le contrat type réglementaire, à partir des informations de ce logement. Un modèle propre à ce logement peut être importé depuis Plus › Sauvegarde.</p>`}
       </fieldset>
       <fieldset><legend>Investissement (pour le rendement)</legend>
         <div class="grid2"><${Money} label="Prix d’achat" ...${bind('prixAchat')} /><${Money} label="Frais (notaire, agence)" ...${bind('fraisAchat')} /></div>

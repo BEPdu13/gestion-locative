@@ -2,7 +2,7 @@
 // Mentions prévues par le décret n° 2016-382 du 30 mars 2016.
 
 import { baseDoc, tableLayout, blocBailleur, blocLocataires, adresseLigne, signatureBloc, C } from './common.js';
-import { bienDe, locatairesDe } from '../calc.js';
+import { bienDe, locatairesDe, bailleurDe } from '../calc.js';
 import { etatLabel, etatRang } from '../referentiel.js';
 import { fmtDate, nomComplet } from '../util.js';
 import { imageDataURLForPdf } from '../files.js';
@@ -14,7 +14,7 @@ function cleElem(piece, elem) { return `${piece}||${elem}`; }
 
 export async function docEDL(data, edl, { photos = true, onProgress } = {}) {
   const bail = data.baux.find((x) => x.id === edl.bailId) || {};
-  const bien = bienDe(data, bail), locs = locatairesDe(data, bail), b = data.bailleur;
+  const bien = bienDe(data, bail), locs = locatairesDe(data, bail), b = bailleurDe(data, bail);
   const sortie = edl.type === 'sortie';
   const entree = sortie ? data.edls.find((x) => x.bailId === edl.bailId && x.type === 'entree') : null;
   const ref = new Map();

@@ -10,6 +10,13 @@ const n = (v) => Number(v) || 0;
 
 // Accès ------------------------------------------------------------------
 export const bienDe = (data, bail) => data.biens.find((b) => b.id === bail?.bienId);
+// Bailleur d'un bail ou d'un logement : le propriétaire propre au logement s'il est
+// renseigné, sinon vos coordonnées générales (Plus › Vos coordonnées).
+export function bailleurDe(data, ref) {
+  const bien = ref && 'bienId' in ref ? bienDe(data, ref) : ref;
+  if (bien?.bailleurPropre && bien.bailleur?.nom) return { ville: data.bailleur?.ville || '', ...bien.bailleur };
+  return data.bailleur || {};
+}
 export const locatairesDe = (data, bail) => (bail?.locataireIds || []).map((id) => data.locataires.find((l) => l.id === id)).filter(Boolean);
 export function nomsLocataires(data, bail) {
   const noms = locatairesDe(data, bail).map(nomComplet);
