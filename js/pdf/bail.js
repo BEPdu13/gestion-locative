@@ -18,6 +18,30 @@ const para = (text, opts = {}) => ({ text, alignment: 'justify', margin: [0, 0, 
 const h2 = (text) => ({ text, style: 'h2', headlineLevel: 1 });
 const h3 = (text) => ({ text, style: 'h3', headlineLevel: 1 });
 
+// Clause résolutoire : cas de résiliation numérotés puis modalités (rédaction du bailleur)
+function clauseResolutoire(bail, bien) {
+  const assurance = bail.clauseAssurance !== false;
+  const troubles = bail.clauseTroubles !== false;
+  const rp = !!(bail.clauseRP && bien?.servitudeRP);
+  const cas = [
+    'défaut de paiement du loyer ou des charges (qu’il s’agisse des provisions ou de la régularisation annuelle) aux termes convenus, ou défaut de versement du dépôt de garantie',
+    assurance && 'défaut d’assurance des risques locatifs par le locataire',
+    troubles && 'non-respect de l’obligation d’user paisiblement des locaux loués, résultant de troubles de voisinage constatés par une décision de justice passée en force de chose jugée',
+    rp && 'non-respect par le locataire de l’obligation d’occuper le logement à titre de résidence principale résultant de la servitude mentionnée au II',
+  ].filter(Boolean);
+  return [
+    para(cas.length > 1 ? 'Il est prévu que le bail sera résilié de plein droit dans un seul des cas suivants :' : 'Il est prévu que le bail sera résilié de plein droit dans le cas suivant :'),
+    ...cas.map((t, i) => para(`${i + 1}) ${t}${i === cas.length - 1 ? '.' : ','}`, { margin: [14, 0, 0, 4], alignment: 'left' })),
+    para('Modalités de résiliation de plein droit du contrat :', { bold: true, margin: [0, 4, 0, 6] }),
+    para('Il est expressément convenu qu’à défaut de paiement au terme convenu de tout ou partie du loyer, des charges, du dépôt de garantie, et DEUX MOIS après commandement de payer demeuré infructueux, la présente location sera résiliée de plein droit. A peine d’irrecevabilité de la demande, l’assignation aux fins de constat de la résiliation du bail est notifiée à la diligence de l’huissier de justice au représentant de l’État dans le département, par LRAR, au moins deux mois avant l’audience, afin qu’il saisisse en tant que besoin, les organismes dont relèvent les aides au logement, le Fonds de solidarité pour le logement (FSL) ou les services sociaux compétents. Le commandement de payer reproduit, à peine de nullité, les dispositions des cinq premiers alinéas de l’article 24 de la loi 89-462 du 6 juillet 1989 ainsi que celles du premier alinéa de l’article 6 de la loi n°90-449 du 31 mai 1990 visant la mise en œuvre du droit au logement, en mentionnant la faculté pour le locataire de saisir le FSL dont l’adresse est précisée.'),
+    para('Lorsque les obligations résultant du bail sont garanties par un cautionnement, le commandement de payer est signifié à la caution dans un délai de quinze jours à compter de la signification du commandement au locataire. A défaut, la caution ne peut être tenue au paiement des pénalités et intérêts de retard.'),
+    assurance ? para('Un commandement visant le défaut d’assurance des risques locatifs aura les mêmes effets passé le délai d’UN MOIS. Ce commandement devra reproduire, à peine de nullité, les dispositions du paragraphe 7g de la loi n°89-462 du 6 juillet 1989.') : null,
+    troubles ? para('En cas de non-respect par le locataire de son obligation d’user paisiblement des locaux loués, résultant de troubles de voisinage constatés par une décision de justice passée en force de la chose jugée, il est prévu que le bail sera résilié de plein droit.') : null,
+    rp ? para('En cas de non-respect par le locataire de l’obligation d’occuper le logement à titre de résidence principale résultant de la servitude mentionnée au II, le bail sera également résilié de plein droit.') : null,
+    assurance ? para('Il est également expressément convenu qu’à défaut de présentation de l’attestation d’assurance «\u00a0habitation\u00a0» dans le délai de 2 mois à compter de la date de la remise des clés, la présente location sera résiliée de plein droit, après application du délai légal de préavis de 1 mois. Le bailleur pourra également faire application de la clause résolutoire, dans les mêmes conditions que précédemment, en cas de non délivrance de ladite attestation pour les années postérieures à celle d’entrée dans le logement.') : null,
+  ];
+}
+
 export function docBail(data, bail) {
   if (bienDe(data, bail)?.modeleBail?.blocs?.length) return docBailModele(data, bail);
   const b = bailleurDe(data, bail), bien = bienDe(data, bail) || {}, locs = locatairesDe(data, bail);
@@ -149,10 +173,7 @@ export function docBail(data, bail) {
     locs.length > 1 ? para('Les locataires sont tenus solidairement et indivisiblement de l’exécution des obligations du présent contrat. Conformément à l’article 8-1 de la loi du 6 juillet 1989, la solidarité d’un colocataire qui a donné congé cesse lorsqu’un nouveau colocataire figure au bail ou, à défaut, à l’expiration d’un délai de six mois après la date d’effet du congé.') : null,
 
     h2(`${locs.length > 1 ? 'VIII' : 'VII'}. Clause résolutoire`),
-    para('Le présent contrat sera résilié de plein droit en cas de défaut de paiement du loyer ou des charges aux termes convenus, ou de non-versement du dépôt de garantie, six semaines après un commandement de payer demeuré infructueux (article 24 de la loi du 6 juillet 1989).'),
-    bail.clauseAssurance !== false ? para('Le présent contrat sera également résilié de plein droit à défaut d’assurance du locataire contre les risques locatifs, un mois après un commandement demeuré infructueux (article 7 g de la loi du 6 juillet 1989).') : null,
-    bail.clauseTroubles ? para('Le présent contrat sera également résilié de plein droit en cas de manquement du locataire à son obligation d’user paisiblement des locaux loués, résultant de troubles de voisinage constatés par une décision de justice passée en force de chose jugée (article 4 g de la loi du 6 juillet 1989).') : null,
-    bail.clauseRP && bien.servitudeRP ? para('Le présent contrat sera également résilié de plein droit en cas de non-respect par le locataire de l’obligation d’occuper le logement à titre de résidence principale résultant de la servitude mentionnée au II.') : null,
+    ...clauseResolutoire(bail, bien),
 
     h2(`${locs.length > 1 ? 'IX' : 'VIII'}. Honoraires de location`),
     para('Sans objet : le présent contrat est conclu directement entre les parties, sans intermédiaire.'),

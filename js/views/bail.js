@@ -175,7 +175,7 @@ export function BailForm({ id }) {
       bienId: q.get('bien') || (data.biens.length === 1 ? data.biens[0].id : ''), locataireIds: [], type: 'meuble', debut, dureeMois: 12,
       loyer: '', charges: '', modeCharges: 'forfait', reviserForfait: true, depot: '', jourPaiement: 5, terme: 'echoir', modePaiement: 'Virement',
       irlRefId: ref?.id || '', irlRefValeur: ref?.valeur || '', clauseRevision: true, destination: 'habitation', statut: 'brouillon',
-      clauseAssurance: true, clauseTroubles: false, signatureElectronique: true, lieuSignature: data.bailleur?.ville || '',
+      clauseAssurance: true, clauseTroubles: true, signatureElectronique: true, lieuSignature: data.bailleur?.ville || '',
     };
   };
   const [f, set, bind, setF] = useForm(initial);
@@ -300,7 +300,7 @@ export function BailForm({ id }) {
         <${Seg} label="Destination" ...${bind('destination')} options=${[{ value: 'habitation', label: 'Habitation' }, { value: 'mixte', label: 'Mixte pro. et habitation' }]} />
         <p class="hint">La clause résolutoire pour impayés figure toujours dans le bail. Clauses facultatives :</p>
         <${Check} label="Résiliation pour défaut d’assurance" checked=${f.clauseAssurance !== false} onValue=${(v) => set('clauseAssurance', v)} />
-        <${Check} label="Résiliation pour troubles de voisinage" hint="Constatés par une décision de justice définitive" checked=${f.clauseTroubles} onValue=${(v) => set('clauseTroubles', v)} />
+        <${Check} label="Résiliation pour troubles de voisinage" hint="Constatés par une décision de justice définitive" checked=${f.clauseTroubles !== false} onValue=${(v) => set('clauseTroubles', v)} />
         ${bien?.servitudeRP && html`<${Check} label="Résiliation en cas de non-respect de la résidence principale" checked=${f.clauseRP} onValue=${(v) => set('clauseRP', v)} />`}
         <${Area} label="Travaux réalisés depuis le dernier bail" ...${bind('travaux')} rows=${2} />
         <${Area} label="Conditions particulières" ...${bind('clausesParticulieres')} placeholder="Ex. animaux, entretien de la chaudière, ramonage…" />
