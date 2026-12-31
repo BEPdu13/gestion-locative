@@ -302,6 +302,7 @@ export function BailForm({ id }) {
         <${Check} label="Résiliation pour défaut d’assurance" checked=${f.clauseAssurance !== false} onValue=${(v) => set('clauseAssurance', v)} />
         <${Check} label="Résiliation pour troubles de voisinage" hint="Constatés par une décision de justice définitive" checked=${f.clauseTroubles !== false} onValue=${(v) => set('clauseTroubles', v)} />
         ${bien?.servitudeRP && html`<${Check} label="Résiliation en cas de non-respect de la résidence principale" checked=${f.clauseRP} onValue=${(v) => set('clauseRP', v)} />`}
+        <${Check} label="Lister les annexes dans le bail" hint="Diagnostics, notice d’information, état des lieux… Ces pièces restent à remettre au locataire." checked=${!!f.listeAnnexes} onValue=${(v) => set('listeAnnexes', v)} />
         <${Area} label="Travaux réalisés depuis le dernier bail" ...${bind('travaux')} rows=${2} />
         <${Area} label="Conditions particulières" ...${bind('clausesParticulieres')} placeholder="Ex. animaux, entretien de la chaudière, ramonage…" />
       </fieldset>`}

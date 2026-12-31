@@ -182,16 +182,16 @@ export function docBail(data, bail) {
     para(bail.clausesParticulieres || 'Néant.'),
     mobilite ? para(`Motif du bail mobilité : ${bail.motifMobilite || '……'} (formation professionnelle, études supérieures, contrat d’apprentissage, stage, engagement de service civique, mutation professionnelle ou mission temporaire). Le bail mobilité est régi par les dispositions du titre Ier ter de la loi du 6 juillet 1989.`) : null,
 
-    h2(`${locs.length > 1 ? 'XI' : 'X'}. Annexes`),
-    para('Sont annexées et jointes au contrat de location les pièces suivantes :'),
-    { ul: [
+    bail.listeAnnexes ? h2(`${locs.length > 1 ? 'XI' : 'X'}. Annexes`) : null,
+    bail.listeAnnexes ? para('Sont annexées et jointes au contrat de location les pièces suivantes :') : null,
+    bail.listeAnnexes ? { ul: [
       bien.regime !== 'monopropriete' ? 'Un extrait du règlement de copropriété concernant la destination de l’immeuble, la jouissance et l’usage des parties privatives et communes, et la quote-part afférente au lot loué dans chacune des catégories de charges' : null,
       'Un dossier de diagnostic technique : diagnostic de performance énergétique, état des risques et pollutions, état des installations intérieures d’électricité et de gaz (installations de plus de 15 ans), constat de risque d’exposition au plomb (immeuble construit avant 1949), copie de l’état mentionnant la présence ou l’absence d’amiante (permis de construire antérieur au 1er juillet 1997), le cas échéant diagnostic bruit',
       'La notice d’information relative aux droits et obligations des locataires et des bailleurs (arrêté du 9 octobre 2026)',
       'L’état des lieux d’entrée, l’inventaire et l’état détaillé du mobilier',
       garants.length ? 'Le ou les actes de cautionnement' : null,
       bien.zoneTendue && bien.encadrement ? 'Le cas échéant, les références aux loyers habituellement constatés dans le voisinage pour des logements comparables' : null,
-    ].filter(Boolean), margin: [10, 0, 0, 10] },
+    ].filter(Boolean), margin: [10, 0, 0, 10] } : null,
 
     { text: `Fait à ${bail.lieuSignature || b.ville || '……'}, le ${bail.dateSignaturePrevue ? fmtDate(bail.dateSignaturePrevue, 'long') : '……………………'}, en ${bail.signatureElectronique ? 'un exemplaire original électronique' : `${locs.length + 1} exemplaires originaux, dont un remis à chaque partie`}.`, margin: [0, 14, 0, 16] },
     {
