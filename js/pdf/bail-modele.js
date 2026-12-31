@@ -30,7 +30,8 @@ export function variablesBail(data, bail) {
       const periode = e1.prorata
         ? `pour ${e1.prorata.jours} jours (du ${fmtDate(e1.du, 'long')} au ${fmtDate(e1.au, 'long')})`
         : `pour le mois de ${fmtDate(e1.du, 'long').replace(/^1er /, '')}`;
-      premiere = `loyer ${montant(e1.loyer)} € et provision sur charges ${montant(e1.charges)} € ${periode} + dépôt de garantie ${montant(depot)} €, soit un montant total de ${montant(e1.total + depot)} €`;
+      const ch = e1.charges ? ` + provision sur charges ${montant(e1.charges)}\u00a0€, soit ${montant(e1.total)}\u00a0€` : '';
+      premiere = `loyer ${montant(e1.loyer)}\u00a0€${ch} ${periode} + dépôt de garantie ${montant(depot)}\u00a0€, soit un montant total de ${montant(e1.total)} + ${montant(depot)} = ${montant(e1.total + depot)}\u00a0€`;
     }
   }
   return {
