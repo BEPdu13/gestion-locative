@@ -247,7 +247,7 @@ export function BailForm({ id }) {
   return html`<${Page} title=${existant ? 'Modifier le bail' : 'Nouveau bail'} backTo=${existant ? `/bail/${existant.id}` : '/dossier'}>
     <div class="form">
       <fieldset><legend>Logement et locataires</legend>
-        ${data.biens.length ? html`<${Select} label="Logement" ...${bind('bienId')} placeholder="Choisir" options=${data.biens.map((b) => ({ value: b.id, label: b.nom }))} />`
+        ${data.biens.length ? html`<${Select} label="Logement" ...${bind('bienId')} placeholder="Choisir" options=${data.biens.map((b) => ({ value: b.id, label: b.modeleBail?.blocs?.length ? `${b.nom} (bail personnalisé)` : b.nom }))} />`
           : html`<p class="banner">Ajoutez d’abord le logement. <a class="link" href="#/bien/nouveau">Ajouter le logement</a></p>`}
         <div class="field"><span class="label">Locataires</span>
           ${data.locataires.map((l) => html`<${Check} key=${l.id} label=${nomComplet(l)} checked=${f.locataireIds.includes(l.id)} onValue=${() => toggleLoc(l.id)} />`)}

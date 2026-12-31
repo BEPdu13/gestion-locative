@@ -8,7 +8,7 @@ import { getConfig, setConfig, testConnection, syncNow, isConfigured } from '../
 import { allRecs, putRec, blobToDataURL } from '../files.js';
 import { chargerExemple, retirerExemple, aExemple } from '../demo.js';
 
-export const VERSION = '1.3.2';
+export const VERSION = '1.3.3';
 
 export function Plus() {
   const data = useData();
@@ -225,6 +225,34 @@ export function Synchronisation() {
 }
 
 // Sauvegarde, import, exemple --------------------------------------------------------------------
+// Ajout d'un logement avec son modèle de bail (fichier « ajout-logement »).
+// L'import est une action explicite : il passe toujours, même si ce logement a déjà été
+// importé puis supprimé. Un logement du même nom déjà saisi à la main reçoit le modèle
+// (ses baux sont conservés) plutôt que d'être doublé.
+const CHAMPS_MODELE = ['modeleBail', 'modeleReglages', 'bailleurPropre', 'bailleur'];
+const memeNom = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+function importerLogement(imp) {
+  const d = getData();
+  const now = Date.now();
+  const supprimes = { ...d.supprimes };
+  delete supprimes[imp.id];
+  let cible = d.biens.find((x) => x.id === imp.id);
+  if (!cible) {
+    const homonyme = d.biens.find((x) => !x.modeleBail?.blocs?.length && (memeNom(x.nom, imp.nom) || (imp.adresse && memeNom(x.adresse, imp.adresse))));
+    if (homonyme && confirm(`Le logement « ${homonyme.nom} » existe déjà sur cet appareil.\n\nOK : lui appliquer ce modèle de bail et ce bailleur (ses baux, loyers et dépenses sont conservés)\nAnnuler : ajouter un second logement`)) cible = homonyme;
+  }
+  let rec;
+  if (cible && cible.id !== imp.id) {
+    rec = { ...cible, maj: now };
+    for (const k of CHAMPS_MODELE) if (k in imp) rec[k] = imp[k];
+  } else {
+    rec = { ...(cible || {}), ...imp, maj: now };
+  }
+  replaceAll({ ...d, supprimes, biens: [...d.biens.filter((x) => x.id !== rec.id), rec], maj: now });
+  toast(cible && cible.id !== imp.id ? `Modèle de bail appliqué à « ${rec.nom} »` : `Logement « ${rec.nom} » ${cible ? 'mis à jour' : 'ajouté'}${rec.modeleBail ? ' avec son modèle de bail' : ''}`);
+  return rec;
+}
+
 export function Sauvegarde() {
   const data = useData();
   const input = useRef();
@@ -246,10 +274,8 @@ export function Sauvegarde() {
     try {
       const j = JSON.parse(await file.text());
       if (j.type === 'ajout-logement' && j.data?.biens?.length) {
-        replaceAll(mergeData(getData(), j.data));
-        const b = j.data.biens[0];
-        toast(`Logement « ${b.nom} » ajouté${b.modeleBail ? ' avec son modèle de bail' : ''}`);
-        go(`/bien/${b.id}`);
+        const b = importerLogement(j.data.biens[0]);
+        if (b) go(`/bien/${b.id}`);
         return;
       }
       const d = j.data || j;
@@ -280,7 +306,7 @@ export function Sauvegarde() {
     <${Section} title="Importer">
       <p>Restaurer une sauvegarde, fusionner les données d’un autre appareil, ou ajouter un logement fourni avec son modèle de bail.</p>
       <${Btn} icon="clip" onClick=${() => input.current.click()}>Choisir un fichier<//>
-      <input ref=${input} type="file" accept="application/json,.json" hidden onChange=${importer} />
+      <input ref=${input} type="file" accept="application/json,.json,text/plain,application/octet-stream" hidden onChange=${importer} />
     <//>
     <${Section} title="Données d’exemple">
       ${aExemple(data)
